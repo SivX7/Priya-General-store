@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priya General Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Hides everything except the bill when printing */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px;}
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-green-50 font-sans text-gray-800">
+
+    <nav class="bg-green-600 text-white p-4 shadow-md flex justify-between items-center no-print">
+        <h1 class="text-2xl font-bold">🛒 Priya General Store</h1>
+        <div>
+            <button onclick="switchTab('billing')" class="px-4 py-2 hover:bg-green-700 rounded transition font-semibold">Billing / POS</button>
+            <button onclick="switchTab('dashboard')" class="px-4 py-2 hover:bg-green-700 rounded transition font-semibold">Dashboard</button>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+
+        <div id="billing-section" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 bg-white p-6 rounded-lg shadow no-print">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2">Products</h2>
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-4" id="product-grid">
+                    </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow" id="print-area">
+                <h2 class="text-2xl font-bold mb-4 text-center text-green-700 border-b pb-2">Invoice</h2>
+                <div class="mb-4 no-print">
+                    <input type="text" id="cust-name" placeholder="Customer Name" class="w-full p-2 border rounded mb-2">
+                    <input type="text" id="cust-phone" placeholder="Customer Phone" class="w-full p-2 border rounded">
+                </div>
+                
+                <table class="w-full text-left mb-4">
+                    <thead>
+                        <tr class="border-b">
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-items">
+                        </tbody>
+                </table>
+
+                <div class="border-t pt-2 space-y-2">
+                    <div class="flex justify-between"><span>Subtotal:</span> <span id="subtotal">₹0.00</span></div>
+                    <div class="flex justify-between text-sm text-gray-500"><span>GST (5%):</span> <span id="tax">₹0.00</span></div>
+                    <div class="flex justify-between font-bold text-lg text-green-700 border-t pt-2">
+                        <span>Total:</span> <span id="total">₹0.00</span>
+                    </div>
+                </div>
+
+                <button onclick="window.print()" class="w-full bg-green-600 text-white py-3 rounded mt-6 font-bold hover:bg-green-700 transition no-print shadow-lg">
+                    🖨️ Print / Download PDF
+                </button>
+                <button onclick="clearCart()" class="w-full bg-red-100 text-red-600 py-2 rounded mt-2 font-semibold hover:bg-red-200 transition no-print">
+                    Clear Cart
+                </button>
+            </div>
+        </div>
+
+        <div id="dashboard-section" class="hidden no-print">
+            <h2 class="text-2xl font-bold mb-6 text-green-800">Sales & Inventory Dashboard</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-6 rounded-lg shadow border-l-4 border-green-500">
+                    <h3 class="text-gray-500">Today's Sales</h3>
+                    <p class="text-3xl font-bold">₹12,450</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow border-l-4 border-blue-500">
+                    <h3 class="text-gray-500">Total Orders</h3>
+                    <p class="text-3xl font-bold">42</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow border-l-4 border-red-500">
+                    <h3 class="text-gray-500">Low Stock Items</h3>
+                    <p class="text-3xl font-bold text-red-500">3</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-xl font-bold mb-4 border-b pb-2">Low Stock Alerts 📦</h3>
+                <ul>
+                    <li class="flex justify-between py-2 border-b text-red-600 font-semibold"><span>Aashirvaad Atta 5kg</span> <span>2 Left</span></li>
+                    <li class="flex justify-between py-2 border-b text-red-600 font-semibold"><span>Fortune Sunflower Oil 1L</span> <span>4 Left</span></li>
+                    <li class="flex justify-between py-2 text-red-600 font-semibold"><span>Maggi Noodles Pack</span> <span>5 Left</span></li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Dummy Product Database
+        const products = [
+            { id: 1, name: "Aashirvaad Atta 5kg", price: 210, icon: "🌾" },
+            { id: 2, name: "Fortune Oil 1L", price: 145, icon: "🛢️" },
+            { id: 3, name: "Tata Salt 1kg", price: 25, icon: "🧂" },
+            { id: 4, name: "Maggi Noodles", price: 14, icon: "🍜" },
+            { id: 5, name: "Amul Butter 100g", price: 56, icon: "🧈" },
+            { id: 6, name: "Taj Mahal Tea 250g", price: 160, icon: "☕" }
+        ];
+
+        let cart = [];
+
+        // Render Products to the UI
+        const productGrid = document.getElementById('product-grid');
+        products.forEach(product => {
+            const div = document.createElement('div');
+            div.className = "border rounded p-4 text-center cursor-pointer hover:shadow-lg hover:border-green-500 transition bg-green-50";
+            div.onclick = () => addToCart(product);
+            div.innerHTML = `
+                <div class="text-4xl mb-2">${product.icon}</div>
+                <h3 class="font-semibold text-sm h-10">${product.name}</h3>
+                <p class="text-green-700 font-bold">₹${product.price}</p>
+            `;
+            productGrid.appendChild(div);
+        });
+
+        // Add to Cart Logic
+        function addToCart(product) {
+            const existing = cart.find(item => item.id === product.id);
+            if (existing) existing.qty++;
+            else cart.push({ ...product, qty: 1 });
+            updateCartUI();
+        }
+
+        // Update Cart Display & Totals
+        function updateCartUI() {
+            const tbody = document.getElementById('cart-items');
+            tbody.innerHTML = '';
+            let subtotal = 0;
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.qty;
+                subtotal += itemTotal;
+                tbody.innerHTML += `
+                    <tr class="border-b text-sm">
+                        <td class="py-2">${item.name}</td>
+                        <td class="py-2">${item.qty}</td>
+                        <td class="py-2">₹${itemTotal}</td>
+                    </tr>
+                `;
+            });
+
+            const tax = subtotal * 0.05; // 5% GST
+            const total = subtotal + tax;
+
+            document.getElementById('subtotal').innerText = `₹${subtotal.toFixed(2)}`;
+            document.getElementById('tax').innerText = `₹${tax.toFixed(2)}`;
+            document.getElementById('total').innerText = `₹${total.toFixed(2)}`;
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+        }
+
+        // Tab Switching Logic
+        function switchTab(tab) {
+            document.getElementById('billing-section').classList.toggle('hidden', tab !== 'billing');
+            document.getElementById('dashboard-section').classList.toggle('hidden', tab !== 'dashboard');
+        }
+    </script>
+</body>
+</html>
